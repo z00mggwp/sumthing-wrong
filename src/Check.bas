@@ -74,6 +74,7 @@ End Function
 Private Function Adds(ByVal sFormula As String) As Boolean
 	Dim s
 	Adds = False
+	If InStr(sFormula, "(") = 0 Then Exit Function
 	For Each s In Array("SUM(", "AVERAGE(", "MIN(", "MAX(", "COUNT(", "PRODUCT(", "MEDIAN(", "SUMIF(", "SUMIFS(", "SUBTOTAL(")
 		If InStr(sFormula, s) > 0 Then
 			Adds = True
@@ -113,8 +114,8 @@ Private Sub OneSheet(oSheet, ByVal nSheet As Long)
 	For r = 0 To nRows
 		For c = 0 To nCols
 			s = aFormula(r)(c)
-			If Left(s, 1) = "=" Then
-				If Adds(s) Then
+			If InStr(s, "(") > 1 Then
+				If IsFormula(s, aValue(r)(c)) And Adds(s) Then
 					For Each aRef In AllRefs(s)
 						If aRef(0) = "" Or aRef(0) = oSheet.Name Then
 							If nSpan > UBound(aSpan) Then
@@ -173,16 +174,34 @@ End Sub
 Private Sub OneColumn(oSheet, nSheet As Long, c As Long, nRows As Long, aValue, aFormula, aSpan, nSpan As Long)
 	Dim r As Long, i As Long, k As Long, s As String, sF As String, d As Double, bIso As Boolean, bUse As Boolean
 	Dim nHow As Integer, nOther As Integer, bOther As Boolean, nType As Integer, sTitle As String
-	Dim aRel(0 To nRows + 4) As String, bFormulas As Boolean, nDirty As Long
+	Dim aRel(0 To nRows + 4) As String, bFormulas As Boolean, nDirty As Long, sBefore As String, nMoves As Long
 
 	r = 0
 	Do While r <= nRows
 		nType = VarType(aValue(r)(c))
 		sF = aFormula(r)(c)
-		If IsFormula(sF, aValue(r)(c)) Then
+		If aRel(r + 1) = "" Then nMoves = 0
+		If nType = 5 And Left(sF, 1) <> "=" And Left(sF, 1) <> "{" Then
+			' A number that somebody typed
+		ElseIf nType = 8 And IsPlainWord(sF) Then
+			' A usual text
+		ElseIf IsFormula(sF, aValue(r)(c)) Then
 			If Left(sF, 1) = "=" Then
 				' Moved by two, so that there is always something above and below
-				aRel(r + 2) = Relative(sF, c + 1, r + 1)
+				' Mostly it is the formula above with the next row number, and that is quick to see
+				aRel(r + 2) = ""
+				If nMoves > 0 Then
+					If Join(Split(sBefore, CStr(r)), CStr(r + 1)) = sF Then
+						If UBound(Split(sBefore, CStr(r))) = nMoves Then aRel(r + 2) = aRel(r + 1)
+					End If
+				End If
+				If aRel(r + 2) = "" Then
+					aRel(r + 2) = Relative(sF, c + 1, r + 1)
+					' How many cells of the formula are in this same row, if all others have a $
+					nMoves = UBound(Split(aRel(r + 2), ",R0" & Chr(2)))
+					If UBound(Split(aRel(r + 2), ",R")) <> nMoves Then nMoves = 0
+				End If
+				sBefore = sF
 				bFormulas = True
 			End If
 		ElseIf nType = 8 Then
@@ -262,6 +281,17 @@ Private Sub OneColumn(oSheet, nSheet As Long, c As Long, nRows As Long, aValue, 
 		End If
 	Next
 End Sub
+
+' Begins and ends with a letter, so it is no number, date or formula and has no space around it
+Private Function IsPlainWord(ByVal s As String) As Boolean
+	Dim a As Long
+	IsPlainWord = False
+	If s = "" Then Exit Function
+	a = Asc(UCase(Left(s, 1)))
+	If a < 65 Or a > 90 Then Exit Function
+	a = Asc(UCase(Right(s, 1)))
+	IsPlainWord = (a >= 65 And a <= 90)
+End Function
 
 Private Function NextToNumber(aValue, c As Long, r1 As Long, r2 As Long, nRows As Long) As Boolean
 	NextToNumber = False

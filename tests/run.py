@@ -115,6 +115,8 @@ CASES = {
     "typed over a formula": (US, {**column("A", 1, [1, 2, 3, 4, 5]), **column("B", 1, ["=A1*2", "=A2*2", 7, "=A4*2", "=A5*2"])}, "typed@B3"),
     "another formula": (US, {**column("A", 1, [1, 2, 3, 4, 5]), **column("B", 1, ["=A1*$A$1", "=A2*$A$1", "=A3*$A$2", "=A4*$A$1", "=A5*$A$1"])}, "other@B3"),
     "all formulas alike": (US, {**column("A", 1, [1, 2, 3, 4]), **column("B", 1, ["=A1*$A$1", "=A2*$A$1", "=A3*$A$1", "=A4*$A$1"])}, ""),
+    "a number in the formula that is also the row": (US, {**column("A", 1, [1] * 7), **column("B", 1, ["=A1*4", "=A2*4", "=A3*4", "=A4*4", "=A5*5", "=A6*4", "=A7*4"])}, "other@B5"),
+    "a row number that is part of another": (US, {**column("A", 1, [1] * 16), **column("B", 10, ["=A10*$A$1", "=A11*$A$1", "=A12*$A$1", "=A13*$A$1", "=A14*$A$1"])}, ""),
     "running total": (US, {**column("A", 1, [1, 2, 3, 4]), **column("B", 1, ["=A1", "=B1+A2", "=B2+A3", "=B3+A4"])}, ""),
     "only the first error": (US, {"A1": 1, "B1": "=A1/A2", "C1": "=B1+1", "D1": "=C1*2"}, "error@B1"),
     "unknown word": (US, {"A1": "=SUMM(B1:B2)"}, "error@A1"),
@@ -232,7 +234,9 @@ def _():
     s.getCellRangeByName("B700").Value = 5
     t = time.time()
     same(found(doc), "typed@B700")
-    print(f"     {n * 5} cells in {time.time() - t:.1f} s")
+    t = time.time() - t
+    print(f"     {n * 5} cells in {t:.1f} s")
+    assert t < 15, "too slow"
     doc.close(True)
 
 
