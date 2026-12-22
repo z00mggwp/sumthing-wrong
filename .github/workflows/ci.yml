@@ -1,0 +1,29 @@
+name: CI
+on:
+  push: { branches: [main], tags: ["v*"] }
+  pull_request:
+permissions: { contents: read }
+jobs:
+  test:
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-22.04, ubuntu-latest] } }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends libreoffice-calc python3-uno && soffice --version
+      - run: timeout 300 bash tests/run.sh
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest' && !cancelled()
+        with: { name: dist, path: dist }
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cd dist && sha256sum SumThingWrong.oxt > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" SumThingWrong.oxt SHA256SUMS --title "$GITHUB_REF_NAME" --notes "$(awk '/^## /{n++} n==1 && !/^## /' ../CHANGELOG.md)"

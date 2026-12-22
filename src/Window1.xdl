@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE dlg:window PUBLIC "-//OpenOffice.org//DTD OfficeDocument 1.0//EN" "dialog.dtd">
+<dlg:window xmlns:dlg="http://openoffice.org/2000/dialog" xmlns:script="http://openoffice.org/2000/script" dlg:id="Window1" dlg:left="160" dlg:top="60" dlg:width="260" dlg:height="196" dlg:closeable="true" dlg:moveable="true" dlg:title="Sum Thing Wrong">
+ <dlg:styles>
+  <dlg:style dlg:style-id="0" dlg:font-height="13" dlg:font-weight="150"/>
+ </dlg:styles>
+ <dlg:bulletinboard>
+  <dlg:text dlg:style-id="0" dlg:id="Head" dlg:tab-index="0" dlg:left="8" dlg:top="7" dlg:width="244" dlg:height="14" dlg:value=""/>
+  <dlg:menulist dlg:id="List" dlg:tab-index="1" dlg:left="8" dlg:top="25" dlg:width="244" dlg:height="92">
+   <script:event script:event-name="on-itemstatechange" script:macro-name="vnd.sun.star.script:SumThing.Window.Picked?language=Basic&amp;location=application" script:language="Script"/>
+  </dlg:menulist>
+  <dlg:text dlg:id="Why" dlg:tab-index="2" dlg:left="8" dlg:top="122" dlg:width="244" dlg:height="46" dlg:value="" dlg:multiline="true"/>
+  <dlg:button dlg:id="Fix" dlg:tab-index="3" dlg:left="8" dlg:top="174" dlg:width="50" dlg:height="15" dlg:value="~Repair" dlg:default="true">
+   <script:event script:event-name="on-performaction" script:macro-name="vnd.sun.star.script:SumThing.Window.FixOne?language=Basic&amp;location=application" script:language="Script"/>
+  </dlg:button>
+  <dlg:button dlg:id="FixAll" dlg:tab-index="4" dlg:left="62" dlg:top="174" dlg:width="84" dlg:height="15" dlg:value="Repair ~all like this">
+   <script:event script:event-name="on-performaction" script:macro-name="vnd.sun.star.script:SumThing.Window.FixSame?language=Basic&amp;location=application" script:language="Script"/>
+  </dlg:button>
+  <dlg:button dlg:id="Again" dlg:tab-index="5" dlg:left="150" dlg:top="174" dlg:width="56" dlg:height="15" dlg:value="Check a~gain">
+   <script:event script:event-name="on-performaction" script:macro-name="vnd.sun.star.script:SumThing.Window.CheckAgain?language=Basic&amp;location=application" script:language="Script"/>
+  </dlg:button>
+  <dlg:button dlg:id="Close" dlg:tab-index="6" dlg:left="210" dlg:top="174" dlg:width="42" dlg:height="15" dlg:value="~Close" dlg:button-type="cancel"/>
+ </dlg:bulletinboard>
+</dlg:window>
