@@ -14,10 +14,10 @@ def names(items):
     return LIB.format("".join(f' <library:element library:name="{n}"/>\n' for n in items))
 
 
+# The basic-library brings its dialogs along. A second entry for the same folder would replace it.
 files = {
     "META-INF/manifest.xml": '<?xml version="1.0" encoding="UTF-8"?>\n<manifest:manifest xmlns:manifest="http://openoffice.org/2001/manifest">\n'
     ' <manifest:file-entry manifest:full-path="SumThing/" manifest:media-type="application/vnd.sun.star.basic-library"/>\n'
-    ' <manifest:file-entry manifest:full-path="SumThing/" manifest:media-type="application/vnd.sun.star.dialog-library"/>\n'
     ' <manifest:file-entry manifest:full-path="Addons.xcu" manifest:media-type="application/vnd.sun.star.configuration-data"/>\n</manifest:manifest>\n',
     "description.xml": f'''<?xml version="1.0" encoding="UTF-8"?>
 <description xmlns="http://openoffice.org/extensions/description/2006" xmlns:xlink="http://www.w3.org/1999/xlink">
