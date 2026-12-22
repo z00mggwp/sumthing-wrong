@@ -19,7 +19,10 @@ Private nErrorsFirst As Long
 Private Sub Add(sKind As String, nSheet As Long, c1 As Long, r1 As Long, c2 As Long, r2 As Long, _
 		sTitle As String, sWhy As String, sFix As String, sFormula As String)
 	Dim sPlace As String
-	If nFound > UBound(aFound) Then ReDim Preserve aFound(0 To 2 * nFound)
+	' In one line, Basic would take the next line into the If as well
+	If nFound > UBound(aFound) Then
+		ReDim Preserve aFound(0 To 2 * nFound)
+	End If
 	sPlace = ColumnName(c1 + 1) & (r1 + 1)
 	If c1 <> c2 Or r1 <> r2 Then sPlace = sPlace & ":" & ColumnName(c2 + 1) & (r2 + 1)
 	aFound(nFound) = Array(sKind, sPlace, sTitle, sWhy, sFix, nSheet, c1, r1, c2, r2, sFormula)
@@ -59,8 +62,12 @@ Function Find(oDoc) As Variant
 	End If
 End Function
 
-Private Function IsFormula(ByVal s As String) As Boolean
+' A text that begins with = looks like a formula here, but its value is the same text
+Private Function IsFormula(ByVal s As String, vValue) As Boolean
 	IsFormula = (Left(s, 1) = "=" Or Left(s, 2) = "{=")
+	If VarType(vValue) = 8 Then
+		If vValue = s Then IsFormula = False
+	End If
 End Function
 
 ' Functions that pass over a text without a word
@@ -110,7 +117,9 @@ Private Sub OneSheet(oSheet, ByVal nSheet As Long)
 				If Adds(s) Then
 					For Each aRef In AllRefs(s)
 						If aRef(0) = "" Or aRef(0) = oSheet.Name Then
-							If nSpan > UBound(aSpan) Then ReDim Preserve aSpan(0 To 2 * nSpan)
+							If nSpan > UBound(aSpan) Then
+								ReDim Preserve aSpan(0 To 2 * nSpan)
+							End If
 							aSpan(nSpan) = aRef
 							nSpan = nSpan + 1
 						End If
@@ -138,13 +147,12 @@ Private Sub OneSum(oSheet, nSheet As Long, c As Long, r As Long, s As String, aV
 		nLast = a(4)
 		Do While nLast + 1 < r
 			If VarType(aValue(nLast + 1)(c)) <> 5 Then Exit Do
-			If IsFormula(aFormula(nLast + 1)(c)) Then Exit Do
+			If IsFormula(aFormula(nLast + 1)(c), aValue(nLast + 1)(c)) Then Exit Do
 			nLast = nLast + 1
 		Loop
 		If nLast > a(4) Then
-			If VarType(aValue(a(4))(c)) = 5 And Not IsFormula(aFormula(a(4))(c)) Then
-				i = InStrRev(s, CStr(a(4) + 1))
-				sNew = Left(s, i - 1) & (nLast + 1) & Mid(s, i + Len(CStr(a(4) + 1)))
+			If VarType(aValue(a(4))(c)) = 5 And Not IsFormula(aFormula(a(4))(c), aValue(a(4))(c)) Then
+				sNew = Left(s, Len(s) - 1 - Len(CStr(a(4) + 1))) & (nLast + 1) & ")"
 				Add("short", nSheet, c, r, c, r, "The sum stops too early", _
 					"It adds the numbers down to row " & (a(4) + 1) & ", but there are more, down to row " & (nLast + 1) & ".", _
 					"Makes it " & sNew, sNew)
@@ -171,7 +179,7 @@ Private Sub OneColumn(oSheet, nSheet As Long, c As Long, nRows As Long, aValue, 
 	Do While r <= nRows
 		nType = VarType(aValue(r)(c))
 		sF = aFormula(r)(c)
-		If IsFormula(sF) Then
+		If IsFormula(sF, aValue(r)(c)) Then
 			If Left(sF, 1) = "=" Then
 				' Moved by two, so that there is always something above and below
 				aRel(r + 2) = Relative(sF, c + 1, r + 1)
@@ -191,7 +199,7 @@ Private Sub OneColumn(oSheet, nSheet As Long, c As Long, nRows As Long, aValue, 
 					i = r
 					bOther = (nHow = 2)
 					Do While i < nRows
-						If VarType(aValue(i + 1)(c)) <> 8 Or IsFormula(aFormula(i + 1)(c)) Then Exit Do
+						If VarType(aValue(i + 1)(c)) <> 8 Or IsFormula(aFormula(i + 1)(c), aValue(i + 1)(c)) Then Exit Do
 						nOther = ReadNumber(aValue(i + 1)(c), d)
 						If nOther = 0 Then Exit Do
 						If nOther = 2 Then bOther = True
