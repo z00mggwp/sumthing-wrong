@@ -1,6 +1,12 @@
 ' Looks for cells that make a sheet calculate something else than you think.
 Option Explicit
 
+' From FormulaResult and NumberFormat. Their own names, such as ERROR, are words of Basic
+Private Const IN_ERROR = 4
+Private Const AS_DATE = 2
+Private Const AS_PERCENT = 128
+Private Const AS_TEXT = 256
+
 ' One thing that was found is an array:
 ' 0 kind, 1 place as text, 2 title, 3 reason, 4 what the repair does or "",
 ' 5 sheet, 6 first column, 7 first row, 8 last column, 9 last row (from 0), 10 new formula or ""
@@ -262,7 +268,7 @@ End Function
 ' Only the first cell of a chain of errors is worth a look
 Private Sub Errors(oUsed, oSheet, nSheet As Long)
 	Dim oArea, oCell, r As Long, c As Long, aRef, oOther, bBehind As Boolean, n As Long, nCode As Long, aText
-	For Each oArea In oUsed.queryFormulaCells(com.sun.star.sheet.FormulaResult.ERROR).getRangeAddresses()
+	For Each oArea In oUsed.queryFormulaCells(IN_ERROR).getRangeAddresses()
 		For c = oArea.StartColumn To oArea.EndColumn
 			For r = oArea.StartRow To oArea.EndRow
 				n = n + 1
@@ -276,7 +282,7 @@ Private Sub Errors(oUsed, oSheet, nSheet As Long)
 						If aRef(0) <> "" Then
 							If oDocument.Sheets.hasByName(aRef(0)) Then oOther = oDocument.Sheets.getByName(aRef(0))
 						End If
-						If oOther.getCellRangeByPosition(aRef(1), aRef(2), aRef(3), aRef(4)).queryFormulaCells(com.sun.star.sheet.FormulaResult.ERROR).Count > 0 Then
+						If oOther.getCellRangeByPosition(aRef(1), aRef(2), aRef(3), aRef(4)).queryFormulaCells(IN_ERROR).Count > 0 Then
 							bBehind = True
 							Exit For
 						End If
@@ -338,19 +344,19 @@ Function Repair(oDoc, a) As Boolean
 	For r = a(7) To a(9)
 		oCell = oSheet.getCellByPosition(a(6), r)
 		nFormat = -1
-		If (oFormats.getByKey(oCell.NumberFormat).Type And com.sun.star.util.NumberFormat.TEXT) <> 0 Then nFormat = 0
+		If (oFormats.getByKey(oCell.NumberFormat).Type And AS_TEXT) <> 0 Then nFormat = 0
 		Select Case a(0)
 		Case "text"
 			nHow = ReadNumber(oCell.String, d)
 			If nHow > 0 Then
-				If nHow = 3 Then nFormat = oFormats.getStandardFormat(com.sun.star.util.NumberFormat.PERCENT, oLocale)
+				If nHow = 3 Then nFormat = oFormats.getStandardFormat(AS_PERCENT, oLocale)
 				If nFormat >= 0 Then oCell.NumberFormat = nFormat
 				oCell.Value = d
 			End If
 		Case "date"
 			If LooksLikeDate(oCell.String, bIso) Then
 				aPart = Split(Clean(oCell.String), "-")
-				oCell.NumberFormat = oFormats.getStandardFormat(com.sun.star.util.NumberFormat.DATE, oLocale)
+				oCell.NumberFormat = oFormats.getStandardFormat(AS_DATE, oLocale)
 				oCell.Formula = "=DATE(" & CInt(aPart(0)) & ";" & CInt(aPart(1)) & ";" & CInt(aPart(2)) & ")"
 				oCell.Value = oCell.Value
 			End If

@@ -1,5 +1,5 @@
 """Runs the installed extension in a real LibreOffice. Start it with tests/run.sh."""
-import sys, time, traceback
+import pathlib, re, sys, time, traceback
 import uno
 from com.sun.star.beans import PropertyValue
 from com.sun.star.lang import Locale
@@ -23,6 +23,33 @@ scripts = ctx.ServiceManager.createInstanceWithContext("com.sun.star.script.prov
 
 def basic(name, *args):
     return scripts.getScript(f"vnd.sun.star.script:SumThing.{name}?language=Basic&location=application").invoke(args, (), ())[0]
+
+
+def compiles():
+    """Basic says only "not found" when a module has a mistake. This finds the procedure."""
+    libs = ctx.ServiceManager.createInstanceWithContext("com.sun.star.script.ApplicationScriptLibraryContainer", ctx)
+    if not libs.hasByName("SumThing"):
+        sys.exit("the library is not installed: " + ", ".join(libs.ElementNames))
+    libs.loadLibrary("SumThing")
+    bad, probe = [], libs.createLibrary("Probe")
+    for module in ("Refs", "Numbers", "Check", "Window"):
+        source = pathlib.Path(__file__).parent.parent.joinpath("src", module + ".bas").read_text(encoding="utf8")
+        head, *parts = re.split(r"(?m)^(?=(?:Private )?(?:Sub|Function) )", source)
+        for i, part in enumerate(parts):
+            name = f"{module}{i}"
+            probe.insertByName(name, f"{head}\n{part}\nFunction Works()\nWorks = 1\nEnd Function\n")
+            try:
+                scripts.getScript(f"vnd.sun.star.script:Probe.{name}.Works?language=Basic&location=application")
+            except Exception:
+                bad.append(f"{module}: {part.splitlines()[0]}")
+    libs.removeLibrary("Probe")
+    if bad:
+        print("FAIL does not compile:\n" + "\n".join("FAIL " + b for b in bad))
+        desktop.terminate()
+        sys.exit(1)
+
+
+compiles()
 
 
 def sheet(cells, language=None, rows=None):
@@ -58,7 +85,7 @@ def test(name):
             print("ok  ", name)
         except Exception:
             wrong += 1
-            print("FAIL", name, traceback.format_exc(limit=-1).strip().replace("\n", " | "))
+            print("FAIL", name, traceback.format_exc(limit=-1).strip().splitlines()[-1][:300])
     return run
 
 
