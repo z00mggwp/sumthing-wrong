@@ -1,3 +1,5 @@
+> **Note:** This project is no longer actively developed. The code and releases stay available.
+
 # Sum Thing Wrong
 
 **Why is my SUM 0?**
